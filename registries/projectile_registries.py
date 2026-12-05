@@ -16,10 +16,10 @@ class ProjectileRegistry[P: Projectile]:
         self.size = size
         self.projectiles: list[P | None] = [None] * size
 
-    def update(self, frame_time):
+    def update(self):
         for projectile in self.projectiles:
             if projectile:
-                projectile.update(frame_time, self.screen, self.alpha_screen)
+                projectile.update(self.screen, self.alpha_screen)
 
     def add(self, projectile: P):
         self.projectiles[self.index] = projectile
@@ -70,11 +70,11 @@ class BulletRegistry(ProjectileRegistry[Bullet]):
         if self.index >= self.size:
             self.index = 0
 
-    def update(self, frame_time):
-        self.tracers.update(frame_time)
+    def update(self):
+        self.tracers.update()
         for projectile in self.projectiles:
             if projectile:
-                self.tracers.add(projectile.update(frame_time, self.screen, self.alpha_screen))
+                self.tracers.add(projectile.update(self.screen, self.alpha_screen))
 
 
 class TracerRegistry:
@@ -91,7 +91,7 @@ class TracerRegistry:
             if self.index >= self.size:
                 self.index = 0
 
-    def update(self, frame_time):
+    def update(self):
         for tracer in self.tracers:
             if tracer:
-                tracer.update(frame_time, self.screen)
+                tracer.update(self.screen)

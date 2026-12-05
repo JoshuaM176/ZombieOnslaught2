@@ -28,12 +28,13 @@ if len(sys.argv) > 2:
 else:
     screen = pg.display.set_mode((pg.display.Info().current_w, pg.display.Info().current_h - 100), pg.RESIZABLE)
 from game.gameplay import Game
+from game.globals import GLOBALS
 from game.main_menu import MainMenu
 
 running = True
 
 # Set so that first frame runs as if at 60fps
-frame_start_time = time() - 0.017
+frame_start_time = time() - 1 / 60
 event_bus.create_bus("input_bus")
 event_bus.create_bus("ui_bus")
 event_bus.create_bus("game_event_bus")
@@ -49,6 +50,7 @@ try:
         current_time = time()
         time_since_last_frame = min(current_time - frame_start_time, 1 / 45)
         frame_start_time = current_time
+        GLOBALS.frame_time = time_since_last_frame
         for event in pg.event.get():
             if event.type == pg.QUIT:
                 running = False
@@ -67,7 +69,7 @@ try:
                 if curr_screen != "main_menu":
                     game = Game(screen)
             case "game":
-                curr_screen = game.update(time_since_last_frame)
+                curr_screen = game.update()
             case _:
                 curr_screen = screen_pages[curr_screen].update()
         pg.display.flip()

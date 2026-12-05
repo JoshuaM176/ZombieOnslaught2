@@ -34,7 +34,7 @@ class EntityEffect(ABC):
             object.__setattr__(self, name, value)
 
     @abstractmethod
-    def execute(self, frame_time: float) -> bool:
+    def execute(self) -> bool:
         """Return false if effect is over."""
         ...
 

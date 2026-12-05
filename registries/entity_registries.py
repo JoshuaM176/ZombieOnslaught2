@@ -20,12 +20,12 @@ class EntityRegistry[E: Entity]:
             convert_files_to_sprites(self.resources[key]["sprites"], "zombies")
         self.entities: list[E] = []
 
-    def update(self, screen: pg.Surface, frame_time):
+    def update(self, screen: pg.Surface):
         # debug
         # for entity in self.entities:
         # entity.head_hitbox.display(screen)
         # entity.hitbox.display(screen)
-        self.render_plain.update(frame_time)
+        self.render_plain.update()
         self.render_plain.draw(screen)
 
     def register(self, entity: E):
@@ -49,7 +49,7 @@ class EntityRegistry[E: Entity]:
     def hit_check(self, projectiles: ProjectileRegistry):
         for entity in self.entities:
             if not entity.properties.invincible:
-                for bullet in projectiles.projectiles:
+                for bullet in projectiles:
                     entity.hit_check(bullet)
 
 
@@ -66,7 +66,7 @@ class ZombieRegistry(EntityRegistry[Zombie]):
         self.orphaned_damage_numbers = []
         self.screen = screen
 
-    def create_zombie(self, x, y, round: int, zombie_type: str, parent: Zombie = None):
+    def create_zombie(self, x, y, round: int, zombie_type: str, parent: Zombie | None = None):
         zombie = Zombie(
             self.screen,
             x,
@@ -96,17 +96,17 @@ class ZombieRegistry(EntityRegistry[Zombie]):
         if entity.parent:
             entity.parent.summoned_zombies.remove(entity)
 
-    def update(self, frame_time):
+    def update(self):
         # debug
         # for entity in self.entities:
         # entity.head_hitbox.display(self.screen)
         # entity.hitbox.display(screen)
-        self.render_plain.update(frame_time, self.screen)
+        self.render_plain.update(self.screen)
         self.render_plain.draw(self.screen)
         expired_orphaned_damage_numbers = []
         for damage_number in self.orphaned_damage_numbers:
             if damage_number.time > 0:
-                damage_number.update(frame_time, self.screen)
+                damage_number.update(self.screen)
             else:
                 expired_orphaned_damage_numbers.append(damage_number)
         self.orphaned_damage_numbers = [
@@ -115,7 +115,7 @@ class ZombieRegistry(EntityRegistry[Zombie]):
             if damage_number not in expired_orphaned_damage_numbers
         ]
         for zombie in self.entities:
-            zombie.damage_number.update(frame_time, self.screen)
+            zombie.damage_number.update(self.screen)
             if zombie.properties.health <= 0:
                 event_bus.add_event(
                     "game_event_bus",

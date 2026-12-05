@@ -4,6 +4,7 @@ from typing import Any, Literal, Self, override
 
 import pygame as pg
 
+from game.globals import GLOBALS
 from util.event_bus import event_bus
 
 
@@ -235,7 +236,7 @@ class TextButton(Button):
             "align": "CENTER",
         }
         kwargs.update(asdict(text_kwargs) or {})
-        self.text = Text(**kwargs) # pyrefly: ignore[bad-argument-type]
+        self.text = Text(**kwargs)  # pyrefly: ignore[bad-argument-type]
 
     @override
     def update(self) -> None:
@@ -270,8 +271,8 @@ class FloatingNumber:
         self.text.update_text(str(round(self.damage)))
         self.time = self.start_time
 
-    def update(self, frame_time: float, surface: pg.Surface) -> None:
-        self.time -= frame_time
+    def update(self, surface: pg.Surface) -> None:
+        self.time -= GLOBALS.frame_time
         percent_time_left = self.time / self.start_time
         if self.damage > 0 and self.time > 0:
             self.temp_surface.fill((0, 0, 0, 0))

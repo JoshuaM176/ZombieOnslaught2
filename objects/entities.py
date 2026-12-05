@@ -9,6 +9,7 @@ from typing import override
 import pygame as pg
 
 from data.weapons import WeaponData
+from game.globals import GLOBALS
 from objects.generic.blood import Blood
 from objects.hitreg import HitBox
 from objects.projectiles import Projectile
@@ -43,11 +44,11 @@ class TimerEffect:
     frequency: float
     time_passed: float = 0
 
-    def execute(self, frame_time: float) -> bool:
-        self.time_passed += frame_time
+    def execute(self) -> bool:
+        self.time_passed += GLOBALS.frame_time
         if self.time_passed > self.frequency:
             self.time_passed -= self.frequency
-            return self.effect.execute(frame_time)
+            return self.effect.execute()
         return True
 
 
@@ -59,8 +60,8 @@ class Entity[P: EntityProperties](pg.sprite.Sprite):
     def __init__(
         self,
         screen: pg.Surface,
-        x: int,
-        y: int,
+        x: float,
+        y: float,
         hitbox: list[int],
         head_hitbox: list[int],
         sprite: pg.Surface,
@@ -82,19 +83,19 @@ class Entity[P: EntityProperties](pg.sprite.Sprite):
             self.damage_number = FloatingNumber(2)
         self.properties: P = property_class(**properties)
 
-    def update(self, frame_time: float, screen: pg.Surface):
-        self.rect.topleft = (self.x, self.y)
+    def update(self, screen: pg.Surface):
+        self.rect.topleft = (int(self.x), int(self.y))
 
-    def update_movement(self, frame_time):
-        self.x += self.movement["horizontal"] * self.properties.current_speed * frame_time
-        self.y += self.movement["vertical"] * self.properties.current_speed * frame_time
+    def update_movement(self):
+        self.x += self.movement["horizontal"] * self.properties.current_speed * GLOBALS.frame_time
+        self.y += self.movement["vertical"] * self.properties.current_speed * GLOBALS.frame_time
         if self.x < -150:
             self.x = -50
         self.x = min(self.x, self.screen.get_width())
         self.y = min(self.y, self.screen.get_height() - 350)
         self.y = max(self.y, -100)
 
-    def hit_check(self, bullet: Projectile):
+    def hit_check(self, bullet: Projectile | None):
         if bullet is None or bullet.damage < 0 or self.properties.health < 0 or self in bullet.recent_hits:
             return
         if self.head_hitbox.check(bullet.x, bullet.y):
@@ -188,7 +189,7 @@ class Zombie(Entity[ZombieProperties]):
                 case "death":
                     self.death_effects.append(effect)
                 case "init":
-                    self.use_effect(effect, 0)
+                    self.use_effect(effect)
                 case "timer":
                     self.effects.append(TimerEffect(effect, each["frequency"]))
                 case _:
@@ -202,14 +203,14 @@ class Zombie(Entity[ZombieProperties]):
         logger.info(f"Zombie initialized with properties: {self.properties}")
         logger.info(f"Zombie initialized with effects: {self.effects}")
 
-    def use_effect(self, effect: EntityEffect | TimerEffect, frame_time: float) -> bool:
+    def use_effect(self, effect: EntityEffect | TimerEffect) -> bool:
         """Use an affect and return false if effect is over."""
-        return effect.execute(frame_time)
+        return effect.execute()
 
-    def use_effects(self, frame_time: float) -> None:
+    def use_effects(self) -> None:
         remove_effects = []
         for effect in self.effects:
-            if not self.use_effect(effect, frame_time):
+            if not self.use_effect(effect):
                 remove_effects.append(effect)
         for effect in remove_effects:
             self.effects.remove(effect)
@@ -232,21 +233,21 @@ class Zombie(Entity[ZombieProperties]):
         super().body_hit(bullet)
         self.update_health_bar()
 
-    def update(self, frame_time: float, screen: pg.Surface) -> None:
+    def update(self, screen: pg.Surface) -> None:
         if not self.properties.frozen:
-            self.update_movement(frame_time)
-            self.animation_time += frame_time
+            self.update_movement()
+            self.animation_time += GLOBALS.frame_time
             if self.animation_time > self.animation_length:
                 self.animation_time = 0
         self.image = self.animation_sprites[int(self.animation_time / self.animation_step_length)]
         if self.x < -100:
             event_bus.add_event("game_event_bus", {"damage_village": {"damage": 1}})
             self.x = screen.get_width() + 100
-        self.use_effects(frame_time)
+        self.use_effects()
         self.hitbox.update(self.x, self.y)
         self.head_hitbox.update(self.x, self.y)
-        self.rect.topleft = (self.x, self.y)
-        self.weapon.draw(self.x, self.y, frame_time, True, False)
+        self.rect.topleft = (int(self.x), int(self.y))
+        self.weapon.draw(self.x, self.y, True, False)
         x, y, _, _ = self.head_hitbox.get()
         self.health_bar.update_pos(x - 16, y - 24)
         self.health_bar.update(screen)
@@ -254,7 +255,7 @@ class Zombie(Entity[ZombieProperties]):
 
 @dataclass
 class PlayerProperties(EntityProperties):
-    stamina: int
+    stamina: float
     stamina_regen_delay: int
     stamina_regen: int
     experience: int = 0
@@ -264,7 +265,7 @@ class PlayerProperties(EntityProperties):
 
     def __post_init__(self) -> None:
         self.max_stamina = self.stamina
-        self.time_resting = -self.stamina_regen_delay
+        self.time_resting: float = -self.stamina_regen_delay
         event_bus.add_event(
             "ui_bus",
             {
@@ -303,7 +304,7 @@ class Player(Entity[PlayerProperties]):
         resources["sprite"] = load_sprite("player.png", "player", -1)
         self.properties = PlayerProperties(**resources["properties"])
         super().__init__(screen, x, y, property_class=PlayerProperties, **resources)
-        self.render_plain = pg.sprite.RenderPlain(self)
+        self.render_plain: pg.sprite.RenderPlain = pg.sprite.RenderPlain(self)
         self.sprinting = False
         self.shooting = False
         self.reloading = False
@@ -319,7 +320,7 @@ class Player(Entity[PlayerProperties]):
         }
         self.key_map = key_map
         self.weapons = EquippedWeaponRegistry(self.bullet_registry)
-        self.equipped_weapon: Weapon | None = None
+        self.equipped_weapon: Weapon = None  # pyrefly: ignore[bad-assignment]
         for weapon in resources["equipped_weapons"]:
             weapon_dict = weapon_registry.get_weapon(weapon["cat"], weapon["name"])
             self.set_weapon(weapon_dict, weapon["cat"])
@@ -330,24 +331,23 @@ class Player(Entity[PlayerProperties]):
         self.weapons.equip(weapon, cat)
 
     def set_equipped_weapon(self, cat: str):
-        if cat:
-            if self.equipped_weapon:
-                self.render_plain.remove(self.equipped_weapon)
-            self.equipped_weapon = self.weapons.get(cat)
-            if not self.equipped_weapon:
-                raise AttributeError("No weapon available for category.")
-            self.render_plain.add(self.equipped_weapon)
-            self.ui_bus.send(
-                {
-                    "weapon": self.equipped_weapon.properties.name,
-                    "bullets": self.equipped_weapon.ammo.get(),
-                    "max_bullets": self.equipped_weapon.ammo.max_bullets,
-                    "mags": self.equipped_weapon.ammo.mags,
-                    "max_mags": self.equipped_weapon.ammo.max_mags,
-                    "next_weapon": self.weapons.get_next_name(),
-                    "prev_weapon": self.weapons.get_prev_name(),
-                },
-            )
+        self.render_plain.remove(self.equipped_weapon)
+        weapon = self.weapons.get(cat)
+        if not weapon:
+            raise AttributeError("No weapon available for category.")
+        self.equipped_weapon = weapon
+        self.render_plain.add(self.equipped_weapon)
+        self.ui_bus.send(
+            {
+                "weapon": self.equipped_weapon.properties.name,
+                "bullets": self.equipped_weapon.ammo.get(),
+                "max_bullets": self.equipped_weapon.ammo.max_bullets,
+                "mags": self.equipped_weapon.ammo.mags,
+                "max_mags": self.equipped_weapon.ammo.max_mags,
+                "next_weapon": self.weapons.get_next_name(),
+                "prev_weapon": self.weapons.get_prev_name(),
+            },
+        )
 
     def switch_weapon(self):
         if self.input_dict.pop("next", None):
@@ -408,7 +408,8 @@ class Player(Entity[PlayerProperties]):
             },
         )
 
-    def update_movement(self, frame_time):
+    def update_movement(self):
+        frame_time = GLOBALS.frame_time
         self.properties.current_speed = self.properties.speed * self.equipped_weapon.player.movement
         self.movement["horizontal"] = self.input_dict["right"] - self.input_dict["left"]
         self.movement["vertical"] = self.input_dict["down"] - self.input_dict["up"]
@@ -433,7 +434,7 @@ class Player(Entity[PlayerProperties]):
             self.properties.current_speed *= sprint
             if self.movement["horizontal"] and self.movement["vertical"]:
                 self.properties.current_speed *= 0.7071  # For consistent movement speed diagonally
-        super().update_movement(frame_time)
+        super().update_movement()
 
     def update_shooting(self, shooting: bool | None = None, reloading: bool | None = None):
         self.shooting = shooting or self.input_dict["shooting"]
@@ -450,16 +451,16 @@ class Player(Entity[PlayerProperties]):
             },
         )
 
-    def update(self, frame_time):
+    def update(self):
         self.get_input()
-        self.update_movement(frame_time)
+        self.update_movement()
         self.update_shooting()
         self.switch_weapon()
         self.go_to_settings()
         self.send_data_to_ui()
-        self.rect.topleft = (self.x, self.y)
+        self.rect.topleft = (int(self.x), int(self.y))
         self.hitbox.update(self.x, self.y)
         self.head_hitbox.update(self.x, self.y)
-        self.equipped_weapon.draw(self.x, self.y, frame_time, self.shooting, self.reloading)
-        self.weapons.update(frame_time)
+        self.equipped_weapon.draw(self.x, self.y, self.shooting, self.reloading)
+        self.weapons.update()
         self.render_plain.draw(self.screen)

@@ -96,10 +96,10 @@ class EquippedWeaponRegistry:
                 return weapon.properties.name
         return False
 
-    def update(self, frame_time):
+    def update(self):
         for weapon in self.weapons.values():
             if weapon:
-                weapon.update(frame_time)
+                weapon.update()
 
     def reset(self):
         for weapon in self.weapons.values():

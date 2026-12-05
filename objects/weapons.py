@@ -5,6 +5,7 @@ from random import uniform
 import pygame as pg
 
 from data.weapons import WeaponData
+from game.globals import GLOBALS
 from objects.projectiles.arrow import Arrow
 from registries.projectile_registries import ProjectileRegistry
 from util.event_bus import event_bus
@@ -29,10 +30,10 @@ class WeaponProperties:
 
     def __post_init__(self):
         self.time_per_bullet = 60 / self.firerate
-        self.time_since_last_bullet = 0
-        self.time_since_last_burst = 0
+        self.time_since_last_bullet: float = 0
+        self.time_since_last_burst: float = 0
         self.shooting = False
-        self.recoil = 0
+        self.recoil: float = 0
         self.reloading = False
         self.burst_fired = 0
         self.sprite_time = 0
@@ -43,7 +44,6 @@ class Weapon(pg.sprite.Sprite):
         self,
         data: WeaponData,
         projectile_registry: ProjectileRegistry | None = None,
-        projectile_registries: ProjectileRegistry | None = None,
         bus: str = "trash",
         **_,
     ):
@@ -59,12 +59,6 @@ class Weapon(pg.sprite.Sprite):
         self.properties = self.base_properties
         self.player = data.player
         self.projectile_registry = projectile_registry
-        if not self.projectile_registry:
-            self.projectile_registry = (
-                projectile_registries["zombie_bullet_registry"]
-                if self.properties.projectile_type == "bullet"
-                else projectile_registries["zombie_projectile_registry"]
-            )
         self.ammo = Ammo(**data.ammo.model_dump())
         self.ui_bus = event_bus.put_events(bus)
         self.ui_bus.send(None)
@@ -149,7 +143,8 @@ class Weapon(pg.sprite.Sprite):
             self.properties.sprite_time -= frame_time
             self.image = self.temp_sprite
 
-    def draw(self, x, y, frame_time, shooting, reloading):
+    def draw(self, x, y, shooting, reloading):
+        frame_time = GLOBALS.frame_time
         self.get_sprite(frame_time)
         if self.properties.burst_fired >= self.properties.burst and not shooting:
             self.properties.shooting = False
@@ -179,8 +174,8 @@ class Weapon(pg.sprite.Sprite):
         )
         self.rect.topleft = x + self.properties.shiftX, y + self.properties.shiftY
 
-    def update(self, frame_time, *_):
-        self.ammo.update(frame_time)
+    def update(self, *_):
+        self.ammo.update()
 
     def reset(self):
         self.ammo.reset()
@@ -198,7 +193,7 @@ class Ammo:
 
     def __post_init__(self):
         self.reload_progress = 0
-        self.mag_progress = 0
+        self.mag_progress: float = 0
         self.max_bullets = self.bullets
         self.max_mags = self.mags
         if self.bullet_in_chamber:
@@ -215,12 +210,12 @@ class Ammo:
         elif self.bullets:
             self.bullets -= 1
 
-    def update(self, frame_time):
+    def update(self):
         if self.bullet_in_chamber and not self.rounds_in_chamber and self.bullets:
             self.rounds_in_chamber += 1
             self.bullets -= 1
         if self.mags < self.max_mags:
-            self.mag_progress += frame_time
+            self.mag_progress += GLOBALS.frame_time
             if self.mag_progress >= self.mag_time:
                 self.mag_progress = 0
                 self.mags += 1

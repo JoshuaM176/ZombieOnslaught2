@@ -90,9 +90,8 @@ class Game(ScreenPage):
             self.hut_render_plain.add(hut)
         self.rect = pg.Rect(0, 0, self.screen.get_width(), self.screen.get_height() - 250)
 
-    def update(self, frame_time: float):
+    def update(self):
         self.go2 = self.page_name
-        event_bus.add_event("ui_bus", {"frame_time": frame_time})
         game_event_bus = event_bus.get_events("game_event_bus")
         for event in game_event_bus:
             for event_type, value in event.items():
@@ -114,15 +113,15 @@ class Game(ScreenPage):
         self.alpha_screen.fill((0, 0, 0, 0), rect=self.rect)
         # Update projectiles
         for projectile_registry in self.projectile_registries.values():
-            projectile_registry.update(frame_time)
+            projectile_registry.update()
         # Draw
         self.hut_render_plain.draw(self.screen)
-        self.generic_registryl1.update(frame_time)
-        self.zombie_registry.update(frame_time)
+        self.generic_registryl1.update()
+        self.zombie_registry.update()
         self.screen.blit(self.alpha_screen, (0, 0))
-        self.player.update(frame_time)
-        self.generic_registryl2.update(frame_time)
-        self.ui.update(frame_time)
+        self.player.update()
+        self.generic_registryl2.update()
+        self.ui.update()
         if self.player.properties.health < 0:
             self.end_game()
         return self.go2

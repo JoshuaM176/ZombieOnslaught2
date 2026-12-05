@@ -10,7 +10,7 @@ class GenericRegistry:
     def add(self, item):
         self.items.append(item)
 
-    def update(self, frame_time):
+    def update(self):
         for i in range(len(self.items) - 1, -1, -1):
-            if not self.items[i].update(frame_time, self.screen, self.alpha_screen):
+            if not self.items[i].update(self.screen, self.alpha_screen):
                 del self.items[i]

@@ -3,6 +3,8 @@ from math import sqrt
 
 import pygame as pg
 
+from game.globals import GLOBALS
+
 
 class Blood:
     def __init__(self, x, y, damage):
@@ -26,10 +28,10 @@ class Blood:
                 (x - width / 2, y - height / 2, width, height),
             )
 
-    def update(self, frame_time, screen: pg.Surface, _):
-        self.time -= frame_time
+    def update(self, screen: pg.Surface, _):
+        self.time -= GLOBALS.frame_time
         if self.time < 0:
             return False
-        self.image.set_alpha(self.time / self.start_time * 255)
+        self.image.set_alpha(int(self.time / self.start_time * 255))
         screen.blit(self.image, (self.x, self.y))
         return True

@@ -5,6 +5,7 @@ from typing import Any, override
 
 import pygame as pg
 
+from game.globals import GLOBALS
 from objects.projectiles.projectile import Projectile
 
 logger = logging.getLogger(__name__)
@@ -31,7 +32,8 @@ class Bullet(Projectile):
         self.tracer = tracer
 
     @override
-    def update(self, frame_time: float, screen: pg.Surface, alpha_screen: pg.Surface) -> Tracer | None:
+    def update(self, screen: pg.Surface, alpha_screen: pg.Surface) -> Tracer | None:
+        frame_time = GLOBALS.frame_time
         if self.damage > 0:
             self.damage -= self.dropoff * frame_time
             start_x = self.x
@@ -74,7 +76,7 @@ class Tracer:
         self.color = color
         self.size = size
 
-    def update(self, frame_time, screen):
+    def update(self, screen):
         if self.alpha > 0:
             pg.draw.line(
                 screen,
@@ -83,4 +85,4 @@ class Tracer:
                 (self.end_x, self.end_y),
                 self.size,
             )
-            self.alpha -= 9000 * frame_time
+            self.alpha -= int(9000 * GLOBALS.frame_time)

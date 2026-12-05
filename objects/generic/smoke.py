@@ -2,12 +2,14 @@ import random
 
 import pygame as pg
 
+from game.globals import GLOBALS
+
 
 class Smoke:
     def __init__(self, x, y, size):
         self.x = x - size / 2
         self.y = y - size / 2
-        self.time = 5
+        self.time: float = 5
         self.start_time = self.time
         self.image = pg.Surface((size * 4, size * 4), pg.SRCALPHA)
 
@@ -28,10 +30,10 @@ class Smoke:
                 (x - width / 2, y - height / 2, width, height),
             )
 
-    def update(self, frame_time, screen: pg.Surface, _):
-        self.time -= frame_time
+    def update(self, screen: pg.Surface, _):
+        self.time -= GLOBALS.frame_time
         if self.time < 0:
             return False
-        self.image.set_alpha(min(self.time / self.start_time * 500, 255))
+        self.image.set_alpha(int(min(self.time / self.start_time * 500, 255)))
         screen.blit(self.image, (self.x, self.y))
         return True

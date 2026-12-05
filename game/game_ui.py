@@ -67,7 +67,7 @@ class UI:
         }
         self.frame_text_map = {"money_added_info": self.MoneyNumber(screen)}
 
-    def update(self, frame_time: float) -> None:
+    def update(self) -> None:
         ui_bus = event_bus.get_events("ui_bus")
         for item in ui_bus:
             for atr, val in item.items():
@@ -86,7 +86,7 @@ class UI:
         for info in self.text_map.values():
             info.update(self.screen)
         for info in self.frame_text_map.values():
-            info.update(self.screen, frame_time)
+            info.update(self.screen)
 
     class BulletText(Text):
         def __init__(self, screen: pg.Surface) -> None:
@@ -220,7 +220,3 @@ class UI:
             self.y = screen.get_height() - 213
 
         def update_text(self, data: dict):
-            self.add(140, self.y, data["money_added"])
-
-        def update(self, screen: pg.Surface, frame_time: float) -> None:
-            super().update(frame_time, screen)
